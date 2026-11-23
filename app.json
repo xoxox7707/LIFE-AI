@@ -1,0 +1,17 @@
+
+{
+  "expo": {
+    "name": "LIFE AI",
+    "slug": "life-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.lifeai.assistant"
+    },
+    "ios": {
+      "bundleIdentifier": "com.lifeai.assistant"
+    }
+  }
+}
