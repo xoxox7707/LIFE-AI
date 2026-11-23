@@ -10,6 +10,8 @@ import {
   View,
   KeyboardAvoidingView,
   Platform,
+  Linking,
+  Share,
 } from 'react-native';
 
 const C = {
@@ -49,6 +51,15 @@ const copy = {
     arabic: 'العربية',
     version: 'Version 0.1.0 • Preview',
     newChat: 'New chat',
+    searchHint: 'Search the web for anything…',
+    searchAction: 'Search the web',
+    writingHint: 'Write your text here…',
+    shareText: 'Share text',
+    toolsTitle: 'Useful tools',
+    calculator: 'Quick calculator',
+    calculatorHint: 'Example: 125 * 4 + 20',
+    calculate: 'Calculate',
+    result: 'Result',
   },
   ar: {
     tagline: 'عالمك، متصل بذكاء',
@@ -75,6 +86,15 @@ const copy = {
     arabic: 'العربية',
     version: 'الإصدار 0.1.0 • معاينة',
     newChat: 'محادثة جديدة',
+    searchHint: 'ابحث في الويب عن أي شيء…',
+    searchAction: 'ابدأ البحث',
+    writingHint: 'اكتب نصك هنا…',
+    shareText: 'مشاركة النص',
+    toolsTitle: 'أدوات مفيدة',
+    calculator: 'آلة حاسبة سريعة',
+    calculatorHint: 'مثال: 125 * 4 + 20',
+    calculate: 'احسب',
+    result: 'النتيجة',
   },
 };
 
@@ -90,6 +110,10 @@ export default function App() {
   const [screen, setScreen] = useState('home');
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [writingText, setWritingText] = useState('');
+  const [calculation, setCalculation] = useState('');
+  const [calculationResult, setCalculationResult] = useState('');
   const t = copy[lang];
   const rtl = lang === 'ar';
 
@@ -206,15 +230,59 @@ export default function App() {
   );
 
   const FeatureScreen = () => (
-    <View style={styles.secondaryPage}>
+    <ScrollView style={styles.flex} contentContainerStyle={styles.secondaryPage} keyboardShouldPersistTaps="handled">
       <Header />
-      <View style={styles.comingCard}>
-        <View style={styles.largeFeatureIcon}><Text style={styles.largeFeatureIconText}>✦</Text></View>
-        <Text style={[styles.heroTitle, rtl && styles.rtlText]}>{title}</Text>
-        <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{t.coming}</Text>
-        {screen === 'chat' && <TouchableOpacity onPress={openChat} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{t.chat}</Text></TouchableOpacity>}
-      </View>
-    </View>
+      {screen === 'search' ? (
+        <View style={styles.toolPanel}>
+          <Text style={[styles.cardTitle, rtl && styles.rtlText]}>{t.search}</Text>
+          <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{rtl ? 'اكتب ما تريد البحث عنه وسنفتح لك نتائج الويب.' : 'Enter a topic and open live web results in your browser.'}</Text>
+          <TextInput value={searchQuery} onChangeText={setSearchQuery} placeholder={t.searchHint} placeholderTextColor={C.muted} style={[styles.toolInput, rtl && styles.rtlText]} returnKeyType="search" onSubmitEditing={() => searchQuery.trim() && Linking.openURL('https://www.google.com/search?q=' + encodeURIComponent(searchQuery.trim()))} />
+          <TouchableOpacity disabled={!searchQuery.trim()} onPress={() => Linking.openURL('https://www.google.com/search?q=' + encodeURIComponent(searchQuery.trim()))} style={[styles.primaryButton, !searchQuery.trim() && { opacity: 0.45 }]}><Text style={styles.primaryButtonText}>{t.searchAction} ↗</Text></TouchableOpacity>
+        </View>
+      ) : screen === 'writing' ? (
+        <View style={styles.toolPanel}>
+          <Text style={[styles.cardTitle, rtl && styles.rtlText]}>{t.writing}</Text>
+          <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{rtl ? 'اكتب مسودتك ثم شاركها مع التطبيقات الموجودة على جهازك.' : 'Draft your text, then share it with apps on your device.'}</Text>
+          <TextInput multiline value={writingText} onChangeText={setWritingText} placeholder={t.writingHint} placeholderTextColor={C.muted} style={[styles.toolInput, styles.writingInput, rtl && styles.rtlText]} textAlignVertical="top" />
+          <TouchableOpacity disabled={!writingText.trim()} onPress={() => Share.share({ message: writingText })} style={[styles.primaryButton, !writingText.trim() && { opacity: 0.45 }]}><Text style={styles.primaryButtonText}>{t.shareText}</Text></TouchableOpacity>
+        </View>
+      ) : screen === 'tools' ? (
+        <View style={styles.toolPanel}>
+          <Text style={[styles.cardTitle, rtl && styles.rtlText]}>{t.toolsTitle}</Text>
+          <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{t.calculator}</Text>
+          <TextInput value={calculation} onChangeText={setCalculation} placeholder={t.calculatorHint} placeholderTextColor={C.muted} keyboardType="numbers-and-punctuation" style={styles.toolInput} />
+          <TouchableOpacity onPress={() => {
+            const safe = calculation.trim();
+            if (!safe || !/^[0-9+\-*/().% ]+$/.test(safe)) { setCalculationResult(rtl ? 'تحقق من العملية الحسابية' : 'Check the expression'); return; }
+            try {
+              const tokens = safe.match(/\d+(?:\.\d+)?|[()+\-*/%]/g) || [];
+              if (tokens.join('') !== safe.replace(/\s/g, '')) throw new Error('Invalid');
+              const values = [];
+              const ops = [];
+              const prec = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2 };
+              const apply = () => { const op = ops.pop(); const b = values.pop(); const a = values.pop(); if (op === '+') values.push(a+b); else if (op === '-') values.push(a-b); else if (op === '*') values.push(a*b); else if (op === '/') values.push(a/b); else if (op === '%') values.push(a%b); };
+              let expectNumber = true;
+              tokens.forEach((token) => {
+                if (/^\d/.test(token)) { if (!expectNumber) throw new Error('Invalid'); values.push(Number(token)); expectNumber = false; }
+                else if (token === '(') { ops.push(token); expectNumber = true; }
+                else if (token === ')') { while (ops.length && ops[ops.length-1] !== '(') apply(); if (ops.pop() !== '(') throw new Error('Invalid'); expectNumber = false; }
+                else { if (expectNumber) { if (token === '-') { values.push(0); } else throw new Error('Invalid'); } while (ops.length && ops[ops.length-1] !== '(' && prec[ops[ops.length-1]] >= prec[token]) apply(); ops.push(token); expectNumber = true; }
+              });
+              while (ops.length) { if (ops[ops.length-1] === '(') throw new Error('Invalid'); apply(); }
+              if (values.length !== 1 || !Number.isFinite(values[0])) throw new Error('Invalid');
+              setCalculationResult(String(Number(values[0].toFixed(8))));
+            } catch { setCalculationResult(rtl ? 'عملية غير صحيحة' : 'Invalid calculation'); }
+          }} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{t.calculate}</Text></TouchableOpacity>
+          {!!calculationResult && <Text style={styles.resultText}>{t.result}: {calculationResult}</Text>}
+        </View>
+      ) : (
+        <View style={styles.comingCard}>
+          <View style={styles.largeFeatureIcon}><Text style={styles.largeFeatureIconText}>✦</Text></View>
+          <Text style={[styles.heroTitle, rtl && styles.rtlText]}>{title}</Text>
+          <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{t.coming}</Text>
+        </View>
+      )}
+    </ScrollView>
   );
 
   const History = () => (
@@ -315,6 +383,10 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: '#fff', fontWeight: '700' },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingBottom: 60 },
   emptyIcon: { color: C.purple, fontSize: 45, marginBottom: 8 },
+  toolPanel: { backgroundColor: C.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line, gap: 14 },
+  toolInput: { minHeight: 52, color: C.text, backgroundColor: C.panel2, borderRadius: 13, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14 },
+  writingInput: { minHeight: 220 },
+  resultText: { color: C.cyan, fontSize: 17, fontWeight: '700' },
   settingsCard: { backgroundColor: C.panel, borderRadius: 18, paddingHorizontal: 17, borderWidth: 1, borderColor: C.line },
   settingRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   settingText: { color: C.text, fontSize: 15 },
