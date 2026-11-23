@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "LIFE AI",
@@ -12,6 +11,11 @@
     },
     "ios": {
       "bundleIdentifier": "com.lifeai.assistant"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0832701c-4149-4f1d-82a4-44bf310de1dd"
+      }
     }
   }
 }
