@@ -1,173 +1,328 @@
-
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  View,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  ScrollView
+  View,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 
+const C = {
+  bg: '#080B14',
+  panel: '#111827',
+  panel2: '#171F32',
+  line: '#263149',
+  text: '#F7F8FC',
+  muted: '#929CB2',
+  purple: '#8B7CFF',
+  cyan: '#5DD6D1',
+};
+
+const copy = {
+  en: {
+    tagline: 'Your world, intelligently connected',
+    greeting: 'Good day 👋',
+    intro: 'What would you like to do today?',
+    assistant: 'Your personal assistant',
+    assistantDesc: 'Think, create, discover and get things done — all in one place.',
+    shortcuts: 'Explore LIFE AI',
+    chat: 'AI Chat',
+    search: 'Smart Search',
+    writing: 'Writing Studio',
+    tools: 'Daily Tools',
+    history: 'History',
+    settings: 'Settings',
+    ask: 'Message LIFE AI…',
+    send: 'Send',
+    home: 'Home',
+    coming: 'This space is ready for the next feature.',
+    chatWelcome: 'Hello! I’m LIFE AI. What can I help you with?',
+    chatNote: 'AI responses will be enabled when a secure AI service is connected.',
+    emptyHistory: 'Your conversations will appear here.',
+    language: 'Language',
+    english: 'English',
+    arabic: 'العربية',
+    version: 'Version 0.1.0 • Preview',
+    newChat: 'New chat',
+  },
+  ar: {
+    tagline: 'عالمك، متصل بذكاء',
+    greeting: 'أهلاً بك 👋',
+    intro: 'ماذا تريد أن تنجز اليوم؟',
+    assistant: 'مساعدك الشخصي',
+    assistantDesc: 'فكّر، ابتكر، اكتشف وأنجز — كل ذلك في مكان واحد.',
+    shortcuts: 'اكتشف LIFE AI',
+    chat: 'محادثة ذكية',
+    search: 'بحث ذكي',
+    writing: 'استوديو الكتابة',
+    tools: 'أدوات يومية',
+    history: 'السجل',
+    settings: 'الإعدادات',
+    ask: 'اكتب رسالتك إلى LIFE AI…',
+    send: 'إرسال',
+    home: 'الرئيسية',
+    coming: 'هذه المساحة جاهزة لإضافة الميزة القادمة.',
+    chatWelcome: 'مرحباً! أنا LIFE AI. كيف أستطيع مساعدتك؟',
+    chatNote: 'سيتم تفعيل الردود الذكية بعد ربط خدمة ذكاء اصطناعي آمنة.',
+    emptyHistory: 'ستظهر محادثاتك هنا.',
+    language: 'اللغة',
+    english: 'English',
+    arabic: 'العربية',
+    version: 'الإصدار 0.1.0 • معاينة',
+    newChat: 'محادثة جديدة',
+  },
+};
+
+const features = [
+  { id: 'chat', icon: '✦', color: C.purple },
+  { id: 'search', icon: '⌕', color: C.cyan },
+  { id: 'writing', icon: '✎', color: '#F4B860' },
+  { id: 'tools', icon: '⌘', color: '#79A9FF' },
+];
+
 export default function App() {
-  return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" />
+  const [lang, setLang] = useState('en');
+  const [screen, setScreen] = useState('home');
+  const [draft, setDraft] = useState('');
+  const [messages, setMessages] = useState([]);
+  const t = copy[lang];
+  const rtl = lang === 'ar';
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.logo}>LIFE AI</Text>
-        <Text style={styles.subtitle}>
-          Your Personal AI Assistant
-        </Text>
+  const title = useMemo(() => {
+    if (screen === 'home') return t.home;
+    if (screen === 'chat') return t.chat;
+    if (screen === 'history') return t.history;
+    if (screen === 'settings') return t.settings;
+    return features.find((f) => f.id === screen) ? t[screen] : t.home;
+  }, [screen, t]);
 
-        <View style={styles.welcome}>
-          <Text style={styles.title}>
-            Hello! 👋
-          </Text>
-          <Text style={styles.description}>
-            How can I help you today?
-          </Text>
+  const openChat = () => setScreen('chat');
+
+  const sendMessage = () => {
+    const value = draft.trim();
+    if (!value) return;
+    setMessages((old) => [...old, { id: String(Date.now()), text: value }]);
+    setDraft('');
+  };
+
+  const NavButton = ({ id, icon, label }) => (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{ selected: screen === id }}
+      onPress={() => setScreen(id)}
+      style={styles.navItem}
+    >
+      <Text style={[styles.navIcon, screen === id && styles.navActive]}>{icon}</Text>
+      <Text numberOfLines={1} style={[styles.navLabel, screen === id && styles.navActive]}>{label}</Text>
+    </TouchableOpacity>
+  );
+
+  const Header = () => (
+    <View style={[styles.header, rtl && styles.rowReverse]}>
+      <View>
+        <Text style={styles.brand}>LIFE <Text style={{ color: C.purple }}>AI</Text></Text>
+        <Text style={styles.tagline}>{t.tagline}</Text>
+      </View>
+      <TouchableOpacity style={styles.avatar} onPress={() => setScreen('settings')} accessibilityLabel={t.settings}>
+        <Text style={styles.avatarText}>L</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const Home = () => (
+    <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
+      <Header />
+      <View style={styles.hero}>
+        <Text style={styles.eyebrow}>✦  LIFE AI</Text>
+        <Text style={[styles.heroTitle, rtl && styles.rtlText]}>{t.greeting}</Text>
+        <Text style={[styles.heroSub, rtl && styles.rtlText]}>{t.intro}</Text>
+        <View style={styles.heroGlow} />
+      </View>
+
+      <TouchableOpacity style={[styles.assistantCard, rtl && styles.rowReverse]} onPress={openChat} activeOpacity={0.85}>
+        <View style={styles.assistantIcon}><Text style={styles.assistantIconText}>✦</Text></View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.cardTitle, rtl && styles.rtlText]}>{t.assistant}</Text>
+          <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{t.assistantDesc}</Text>
+          <Text style={[styles.cardLink, rtl && styles.rtlText]}>{t.chat}  →</Text>
         </View>
+      </TouchableOpacity>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>
-            ✨ Your AI Assistant
-          </Text>
-          <Text style={styles.cardText}>
-            Ask questions, explore ideas and
-            make your life easier.
-          </Text>
+      <Text style={[styles.sectionTitle, rtl && styles.rtlText]}>{t.shortcuts}</Text>
+      <View style={styles.featureGrid}>
+        {features.map((f) => (
+          <TouchableOpacity key={f.id} style={styles.featureCard} onPress={() => setScreen(f.id)} activeOpacity={0.8}>
+            <View style={[styles.featureIcon, { backgroundColor: f.color + '20' }]}>
+              <Text style={[styles.featureIconText, { color: f.color }]}>{f.icon}</Text>
+            </View>
+            <Text style={[styles.featureTitle, rtl && styles.rtlText]}>{t[f.id]}</Text>
+            <Text style={styles.featureArrow}>↗</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <Text style={styles.footer}>{t.version}</Text>
+    </ScrollView>
+  );
+
+  const Chat = () => (
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.chatPage}>
+        <Header />
+        <View style={styles.chatIntro}>
+          <View style={styles.assistantIcon}><Text style={styles.assistantIconText}>✦</Text></View>
+          <Text style={[styles.cardTitle, rtl && styles.rtlText]}>{t.chat}</Text>
+          <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{t.chatWelcome}</Text>
         </View>
-
-        <View style={styles.features}>
-          <Text style={styles.sectionTitle}>
-            Explore LIFE AI
-          </Text>
-
-          {['💬 Smart Chat', '🔍 AI Search', '✍️ Writing Assistant', '🌍 Daily Life Tools'].map(
-            (item) => (
-              <TouchableOpacity key={item} style={styles.feature}>
-                <Text style={styles.featureText}>{item}</Text>
-              </TouchableOpacity>
-            )
-          )}
-        </View>
-
-        <View style={styles.inputContainer}>
+        <ScrollView style={styles.messageList} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
+          {messages.map((m) => (
+            <View key={m.id} style={[styles.messageBubble, rtl ? styles.messageRtl : styles.messageLtr]}>
+              <Text style={styles.messageText}>{m.text}</Text>
+            </View>
+          ))}
+          {messages.length === 0 && <Text style={[styles.chatNote, rtl && styles.rtlText]}>{t.chatNote}</Text>}
+        </ScrollView>
+        <View style={[styles.composer, rtl && styles.rowReverse]}>
           <TextInput
-            style={styles.input}
-            placeholder="Ask LIFE AI anything..."
-            placeholderTextColor="#888"
+            value={draft}
+            onChangeText={setDraft}
+            placeholder={t.ask}
+            placeholderTextColor={C.muted}
+            style={[styles.input, rtl && { textAlign: 'right' }]}
+            multiline
+            returnKeyType="send"
+            onSubmitEditing={sendMessage}
           />
-          <TouchableOpacity style={styles.send}>
-            <Text style={styles.sendText}>➤</Text>
+          <TouchableOpacity style={styles.sendButton} onPress={sendMessage} accessibilityLabel={t.send}>
+            <Text style={styles.sendText}>↑</Text>
           </TouchableOpacity>
         </View>
+      </View>
+    </KeyboardAvoidingView>
+  );
 
-        <Text style={styles.footer}>
-          Powered by LIFE AI
-        </Text>
-      </ScrollView>
+  const FeatureScreen = () => (
+    <View style={styles.secondaryPage}>
+      <Header />
+      <View style={styles.comingCard}>
+        <View style={styles.largeFeatureIcon}><Text style={styles.largeFeatureIconText}>✦</Text></View>
+        <Text style={[styles.heroTitle, rtl && styles.rtlText]}>{title}</Text>
+        <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{t.coming}</Text>
+        {screen === 'chat' && <TouchableOpacity onPress={openChat} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{t.chat}</Text></TouchableOpacity>}
+      </View>
+    </View>
+  );
+
+  const History = () => (
+    <View style={styles.secondaryPage}>
+      <Header />
+      <View style={styles.emptyState}>
+        <Text style={styles.emptyIcon}>◷</Text>
+        <Text style={[styles.cardTitle, rtl && styles.rtlText]}>{t.history}</Text>
+        <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{messages.length ? messages.length + ' messages in this session' : t.emptyHistory}</Text>
+        {messages.length > 0 && <TouchableOpacity onPress={openChat} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{t.chat}</Text></TouchableOpacity>}
+      </View>
+    </View>
+  );
+
+  const Settings = () => (
+    <View style={styles.secondaryPage}>
+      <Header />
+      <Text style={[styles.sectionTitle, rtl && styles.rtlText]}>{t.language}</Text>
+      <View style={styles.settingsCard}>
+        <TouchableOpacity style={[styles.settingRow, rtl && styles.rowReverse]} onPress={() => setLang('en')}>
+          <Text style={styles.settingText}>{t.english}</Text><Text style={styles.check}>{lang === 'en' ? '✓' : ''}</Text>
+        </TouchableOpacity>
+        <View style={styles.separator} />
+        <TouchableOpacity style={[styles.settingRow, rtl && styles.rowReverse]} onPress={() => setLang('ar')}>
+          <Text style={styles.settingText}>{t.arabic}</Text><Text style={styles.check}>{lang === 'ar' ? '✓' : ''}</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.footer}>{t.version}</Text>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <View style={styles.flex}>
+        {screen === 'home' ? <Home /> :
+          screen === 'chat' ? <Chat /> :
+          screen === 'history' ? <History /> :
+          screen === 'settings' ? <Settings /> : <FeatureScreen />}
+      </View>
+      <View style={[styles.bottomNav, rtl && styles.rowReverse]}>
+        <NavButton id="home" icon="⌂" label={t.home} />
+        <NavButton id="chat" icon="✦" label={t.chat} />
+        <NavButton id="history" icon="◷" label={t.history} />
+        <NavButton id="settings" icon="⚙" label={t.settings} />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#090D18'
-  },
-  content: {
-    padding: 22,
-    paddingTop: 35
-  },
-  logo: {
-    color: '#8B7CFF',
-    fontSize: 32,
-    fontWeight: 'bold'
-  },
-  subtitle: {
-    color: '#999',
-    fontSize: 14,
-    marginTop: 5
-  },
-  welcome: {
-    marginTop: 45,
-    marginBottom: 25
-  },
-  title: {
-    color: '#FFFFFF',
-    fontSize: 30,
-    fontWeight: 'bold'
-  },
-  description: {
-    color: '#AAA',
-    fontSize: 16,
-    marginTop: 8
-  },
-  card: {
-    backgroundColor: '#171D32',
-    padding: 22,
-    borderRadius: 18,
-    marginBottom: 30
-  },
-  cardTitle: {
-    color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: 'bold'
-  },
-  cardText: {
-    color: '#AAA',
-    marginTop: 12,
-    lineHeight: 23
-  },
-  sectionTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 15
-  },
-  features: {
-    marginBottom: 25
-  },
-  feature: {
-    backgroundColor: '#171D32',
-    padding: 18,
-    borderRadius: 14,
-    marginBottom: 12
-  },
-  featureText: {
-    color: '#FFFFFF',
-    fontSize: 16
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#171D32',
-    borderRadius: 15,
-    padding: 6,
-    alignItems: 'center'
-  },
-  input: {
-    flex: 1,
-    color: '#FFFFFF',
-    padding: 12,
-    fontSize: 14
-  },
-  send: {
-    backgroundColor: '#7565F5',
-    padding: 13,
-    borderRadius: 12
-  },
-  sendText: {
-    color: '#FFFFFF',
-    fontSize: 18
-  },
-  footer: {
-    color: '#666',
-    textAlign: 'center',
-    marginTop: 30,
-    marginBottom: 20
-  }
+  safe: { flex: 1, backgroundColor: C.bg },
+  flex: { flex: 1 },
+  page: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 26, gap: 22 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  rowReverse: { flexDirection: 'row-reverse' },
+  brand: { color: C.text, fontSize: 24, fontWeight: '800', letterSpacing: 1.2 },
+  tagline: { color: C.muted, fontSize: 11, marginTop: 3 },
+  avatar: { width: 42, height: 42, borderRadius: 15, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: C.purple, fontSize: 18, fontWeight: '800' },
+  hero: { paddingTop: 20, paddingBottom: 10, position: 'relative' },
+  eyebrow: { color: C.cyan, fontSize: 11, fontWeight: '700', letterSpacing: 2, marginBottom: 14 },
+  heroTitle: { color: C.text, fontSize: 31, fontWeight: '800', letterSpacing: -0.7 },
+  heroSub: { color: C.muted, fontSize: 15, marginTop: 8, lineHeight: 23 },
+  rtlText: { textAlign: 'right' },
+  heroGlow: { position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: '#8B7CFF12', right: -30, top: 0 },
+  assistantCard: { flexDirection: 'row', gap: 15, padding: 19, backgroundColor: C.panel2, borderRadius: 22, borderWidth: 1, borderColor: '#8B7CFF45' },
+  assistantIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#8B7CFF24', alignItems: 'center', justifyContent: 'center' },
+  assistantIconText: { color: C.purple, fontSize: 25 },
+  cardTitle: { color: C.text, fontSize: 17, fontWeight: '700' },
+  cardDesc: { color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 7 },
+  cardLink: { color: C.purple, fontSize: 12, fontWeight: '700', marginTop: 12 },
+  sectionTitle: { color: C.text, fontSize: 18, fontWeight: '700', marginBottom: -8 },
+  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  featureCard: { width: '48%', minHeight: 132, flexGrow: 1, backgroundColor: C.panel, borderRadius: 19, padding: 15, borderWidth: 1, borderColor: C.line, justifyContent: 'space-between' },
+  featureIcon: { width: 39, height: 39, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  featureIconText: { fontSize: 23, fontWeight: '600' },
+  featureTitle: { color: C.text, fontSize: 14, fontWeight: '650', marginTop: 13 },
+  featureArrow: { color: C.muted, position: 'absolute', right: 14, bottom: 14, fontSize: 16 },
+  footer: { color: '#626D82', textAlign: 'center', fontSize: 11, marginTop: 8 },
+  chatPage: { flex: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 12 },
+  chatIntro: { alignItems: 'center', paddingVertical: 30, gap: 9 },
+  messageList: { flex: 1 },
+  chatNote: { color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 18, lineHeight: 20 },
+  messageBubble: { maxWidth: '85%', backgroundColor: C.panel2, borderRadius: 17, padding: 13 },
+  messageLtr: { alignSelf: 'flex-end', borderBottomRightRadius: 5 },
+  messageRtl: { alignSelf: 'flex-start', borderBottomLeftRadius: 5 },
+  messageText: { color: C.text, fontSize: 14, lineHeight: 21 },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 17, padding: 7, marginTop: 12 },
+  input: { flex: 1, color: C.text, fontSize: 14, maxHeight: 100, paddingHorizontal: 10, paddingVertical: 8 },
+  sendButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
+  sendText: { color: '#fff', fontSize: 22, fontWeight: '700' },
+  secondaryPage: { flex: 1, paddingHorizontal: 22, paddingTop: 18, gap: 22 },
+  comingCard: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingBottom: 60 },
+  largeFeatureIcon: { width: 74, height: 74, borderRadius: 25, backgroundColor: '#8B7CFF20', alignItems: 'center', justifyContent: 'center' },
+  largeFeatureIconText: { color: C.purple, fontSize: 40 },
+  primaryButton: { marginTop: 14, backgroundColor: C.purple, borderRadius: 13, paddingHorizontal: 22, paddingVertical: 12 },
+  primaryButtonText: { color: '#fff', fontWeight: '700' },
+  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingBottom: 60 },
+  emptyIcon: { color: C.purple, fontSize: 45, marginBottom: 8 },
+  settingsCard: { backgroundColor: C.panel, borderRadius: 18, paddingHorizontal: 17, borderWidth: 1, borderColor: C.line },
+  settingRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  settingText: { color: C.text, fontSize: 15 },
+  check: { color: C.cyan, fontSize: 18, fontWeight: '800' },
+  separator: { height: 1, backgroundColor: C.line },
+  bottomNav: { minHeight: 68, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg, paddingHorizontal: 8, paddingBottom: 5 },
+  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 7 },
+  navIcon: { color: C.muted, fontSize: 19 },
+  navLabel: { color: C.muted, fontSize: 10, fontWeight: '600' },
+  navActive: { color: C.purple },
 });
