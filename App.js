@@ -14,6 +14,7 @@ import {
   Platform,
   Linking,
   Share,
+  Modal,
 } from 'react-native';
 
 Sentry.init({
@@ -62,6 +63,7 @@ const copy = {
     english: 'English',
     arabic: 'العربية',
     version: 'Version 0.1.0 • Preview',
+    images: 'Images', library: 'Library', customize: 'Customize', projects: 'Projects', remote: 'Remote control', explore: 'Explore',
     newChat: 'New chat',
     savedConversations: 'Saved conversations',
     noConversations: 'No saved conversations yet.',
@@ -105,6 +107,7 @@ const copy = {
     english: 'English',
     arabic: 'العربية',
     version: 'الإصدار 0.1.0 • معاينة',
+    images: 'الصور', library: 'المكتبة', customize: 'التخصيص', projects: 'المشروعات', remote: 'التحكم عن بُعد', explore: 'استكشاف',
     newChat: 'محادثة جديدة',
     savedConversations: 'المحادثات المحفوظة',
     noConversations: 'لا توجد محادثات محفوظة حتى الآن.',
@@ -136,6 +139,7 @@ const features = [
 function App() {
   const [lang, setLang] = useState('en');
   const [screen, setScreen] = useState('home');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
@@ -195,7 +199,8 @@ function App() {
     if (screen === 'chat') return t.chat;
     if (screen === 'history') return t.history;
     if (screen === 'settings') return t.settings;
-    return features.find((f) => f.id === screen) ? t[screen] : t.home;
+    const extra = { images: t.images, library: t.library, customize: t.customize, projects: t.projects, remote: t.remote, explore: t.explore };
+    return extra[screen] || (features.find((f) => f.id === screen) ? t[screen] : t.home);
   }, [screen, t]);
 
   const openChat = () => setScreen('chat');
@@ -256,7 +261,8 @@ function App() {
 
   const Header = () => (
     <View style={[styles.header, rtl && styles.rowReverse]}>
-      <View>
+      <TouchableOpacity style={styles.menuButton} onPress={() => setDrawerOpen(true)} accessibilityLabel={rtl ? 'فتح القائمة' : 'Open menu'}><Text style={styles.menuButtonText}>☰</Text></TouchableOpacity>
+      <View style={{ flex: 1 }}>
         <Text style={styles.brand}>LIFE <Text style={{ color: C.purple }}>AI</Text></Text>
         <Text style={styles.tagline}>{t.tagline}</Text>
       </View>
@@ -454,6 +460,24 @@ function App() {
           screen === 'history' ? <History /> :
           screen === 'settings' ? <Settings /> : <FeatureScreen />}
       </View>
+      <Modal visible={drawerOpen} transparent animationType="fade" onRequestClose={() => setDrawerOpen(false)}>
+        <View style={styles.drawerBackdrop}>
+          <TouchableOpacity style={styles.drawerScrim} activeOpacity={1} onPress={() => setDrawerOpen(false)} />
+          <View style={[styles.drawerPanel, rtl && { alignSelf: 'flex-end' }]}>
+            <View style={[styles.drawerHeader, rtl && styles.rowReverse]}><Text style={styles.drawerBrand}>LIFE AI</Text><TouchableOpacity onPress={() => setDrawerOpen(false)}><Text style={styles.drawerClose}>×</Text></TouchableOpacity></View>
+            <TouchableOpacity style={[styles.drawerNewChat, rtl && styles.rowReverse]} onPress={() => { setActiveConversationId(null); setDraft(''); setChatError(''); setScreen('chat'); setDrawerOpen(false); }}><Text style={styles.drawerNewChatText}>＋  {t.newChat}</Text></TouchableOpacity>
+            {[
+              ['images', '▧', t.images], ['library', '▤', t.library], ['customize', '☷', t.customize], ['projects', '▱', t.projects], ['remote', '▣', t.remote], ['explore', '⊞', t.explore],
+            ].map(([id, icon, label]) => <TouchableOpacity key={id} style={[styles.drawerItem, rtl && styles.rowReverse]} onPress={() => { setScreen(id); setDrawerOpen(false); }}><Text style={styles.drawerIcon}>{icon}</Text><Text style={styles.drawerLabel}>{label}</Text></TouchableOpacity>)}
+            <View style={styles.drawerDivider} />
+            <Text style={[styles.drawerSection, rtl && styles.rtlText]}>{t.history}</Text>
+            <ScrollView style={styles.drawerHistory} keyboardShouldPersistTaps="handled">
+              {conversations.length === 0 ? <Text style={[styles.drawerEmpty, rtl && styles.rtlText]}>{t.noConversations}</Text> : conversations.map((item) => <TouchableOpacity key={item.id} style={styles.drawerHistoryItem} onPress={() => { setActiveConversationId(item.id); setScreen('chat'); setDrawerOpen(false); }}><Text numberOfLines={1} style={[styles.drawerHistoryText, rtl && styles.rtlText]}>{item.title || t.chat}</Text></TouchableOpacity>)}
+            </ScrollView>
+            <View style={[styles.drawerFooter, rtl && styles.rowReverse]}><TouchableOpacity style={styles.drawerSettings} onPress={() => { setScreen('settings'); setDrawerOpen(false); }}><Text style={styles.drawerSettingsText}>⚙  {t.settings}</Text></TouchableOpacity><TouchableOpacity style={styles.drawerSettings} onPress={() => { setScreen('history'); setDrawerOpen(false); }}><Text style={styles.drawerSettingsText}>{t.history} ›</Text></TouchableOpacity></View>
+          </View>
+        </View>
+      </Modal>
       <View style={[styles.bottomNav, rtl && styles.rowReverse]}>
         <NavButton id="home" icon="⌂" label={t.home} />
         <NavButton id="chat" icon="✦" label={t.chat} />
@@ -473,7 +497,29 @@ const styles = StyleSheet.create({
   backgroundOrbThree: { position: 'absolute', width: 170, height: 170, borderRadius: 85, top: '42%', right: -125, backgroundColor: '#9A6BFF', opacity: 0.08 },
   backgroundOrbit: { position: 'absolute', width: 360, height: 360, borderRadius: 180, borderWidth: 1, borderColor: '#A99CFF', opacity: 0.07, top: '22%', left: -210 },
   page: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 26, gap: 22 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  menuButton: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  menuButtonText: { color: C.text, fontSize: 22 },
+  drawerBackdrop: { flex: 1, flexDirection: 'row', backgroundColor: '#00000088' },
+  drawerScrim: { flex: 1 },
+  drawerPanel: { width: '84%', maxWidth: 360, height: '100%', backgroundColor: '#111318', paddingTop: 48, paddingHorizontal: 20, paddingBottom: 22, borderRightWidth: 1, borderColor: C.line },
+  drawerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
+  drawerBrand: { color: C.text, fontSize: 24, fontWeight: '800' },
+  drawerClose: { color: C.muted, fontSize: 30, paddingHorizontal: 8 },
+  drawerNewChat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#315FE8', borderRadius: 16, padding: 14, marginBottom: 14 },
+  drawerNewChatText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  drawerItem: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 8 },
+  drawerIcon: { color: C.text, fontSize: 23, width: 28, textAlign: 'center' },
+  drawerLabel: { color: C.text, fontSize: 15, fontWeight: '500' },
+  drawerDivider: { height: 1, backgroundColor: '#34363C', marginVertical: 16 },
+  drawerSection: { color: C.text, fontSize: 15, fontWeight: '700', marginBottom: 8 },
+  drawerHistory: { flex: 1 },
+  drawerEmpty: { color: C.muted, fontSize: 13, paddingVertical: 12 },
+  drawerHistoryItem: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#25272D' },
+  drawerHistoryText: { color: '#E4E5E8', fontSize: 14 },
+  drawerFooter: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#34363C', paddingTop: 14 },
+  drawerSettings: { paddingVertical: 8, paddingHorizontal: 4 },
+  drawerSettingsText: { color: C.text, fontSize: 13 },
   rowReverse: { flexDirection: 'row-reverse' },
   brand: { color: C.text, fontSize: 24, fontWeight: '800', letterSpacing: 1.2 },
   tagline: { color: C.muted, fontSize: 11, marginTop: 3 },
