@@ -4,6 +4,7 @@
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
+    "postinstall": "node scripts/generate-assets.js",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -13,6 +14,7 @@
     "expo": "~58.0.26",
     "react": "19.3.0",
     "react-native": "0.88.0",
-    "@sentry/react-native": "8.36.0"
+    "@sentry/react-native": "8.36.0",
+    "sharp": "^0.34.5"
   }
 }
