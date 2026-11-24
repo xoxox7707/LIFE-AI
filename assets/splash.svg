@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+<defs><radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop stop-color="#17245d"/><stop offset=".65" stop-color="#0a1030"/><stop offset="1" stop-color="#050812"/></radialGradient><linearGradient id="brain"><stop stop-color="#ed35ff"/><stop offset=".5" stop-color="#a45cff"/><stop offset="1" stop-color="#00d9ff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="24" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="1080" height="1920" fill="url(#bg)"/>
+<g opacity=".5" fill="#fff"><circle cx="130" cy="260" r="4"/><circle cx="900" cy="330" r="5"/><circle cx="220" cy="800" r="3"/><circle cx="860" cy="950" r="4"/><circle cx="160" cy="1400" r="4"/><circle cx="930" cy="1510" r="3"/></g>
+<g transform="translate(0 170) scale(1.04)" fill="none" stroke="url(#brain)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+<path d="M500 270c-90-115-245-44-230 70-95 25-115 155-37 210-54 91 5 190 102 190 31 86 139 98 185 26V270Z"/><path d="M524 270c90-115 245-44 230 70 95 25 115 155 37 210 54 91-5 190-102 190-31 86-139 98-185 26V270Z"/><path d="M512 270v496M320 420l115 65v90M705 420l-115 65v90M365 610l100 35M660 610l-100 35M435 485l-65-70M590 485l65-70"/><circle cx="370" cy="415" r="17" fill="#ed35ff"/><circle cx="654" cy="415" r="17" fill="#00d9ff"/><path d="M185 650c120 125 525 130 655-5 35-37 52-76 50-116-2-43-29-78-65-95" stroke-width="18"/></g>
+<text x="540" y="1120" font-family="Arial,sans-serif" font-size="154" font-weight="800" text-anchor="middle" fill="#fff">LIFE <tspan fill="#00d9ff">AI</tspan></text>
+<text x="540" y="1215" font-family="Arial,sans-serif" font-size="48" text-anchor="middle" fill="#d7ddff">Your Smart Companion for a Better Life</text>
+<path d="M220 1450Q540 1650 860 1450" stroke="url(#brain)" stroke-width="8" fill="none" opacity=".7"/>
+<circle cx="540" cy="1640" r="34" fill="none" stroke="url(#brain)" stroke-width="12"/>
+</svg>
