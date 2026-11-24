@@ -56,7 +56,7 @@ const copy = {
     home: 'Home',
     coming: 'This space is ready for the next feature.',
     chatWelcome: 'Hello! I’m LIFE AI. What can I help you with?',
-    chatNote: 'AI responses will be enabled when a secure AI service is connected.',
+    chatNote: 'Choose Gemini or ChatGPT in Settings to get started.',
     emptyHistory: 'Your conversations will appear here.',
     language: 'Language',
     english: 'English',
@@ -99,7 +99,7 @@ const copy = {
     home: 'الرئيسية',
     coming: 'هذه المساحة جاهزة لإضافة الميزة القادمة.',
     chatWelcome: 'مرحباً! أنا LIFE AI. كيف أستطيع مساعدتك؟',
-    chatNote: 'سيتم تفعيل الردود الذكية بعد ربط خدمة ذكاء اصطناعي آمنة.',
+    chatNote: 'اختر Gemini أو ChatGPT من الإعدادات لبدء المحادثة.',
     emptyHistory: 'ستظهر محادثاتك هنا.',
     language: 'اللغة',
     english: 'English',
@@ -141,6 +141,7 @@ function App() {
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [storageReady, setStorageReady] = useState(false);
   const [provider, setProvider] = useState('gemini');
+  const [providerReady, setProviderReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState('');
   const activeConversation = conversations.find((item) => item.id === activeConversationId);
@@ -166,14 +167,16 @@ function App() {
     let mounted = true;
     AsyncStorage.getItem(PROVIDER_KEY)
       .then((saved) => { if (mounted && (saved === 'gemini' || saved === 'openai')) setProvider(saved); })
-      .catch((error) => Sentry.captureException(error));
+      .catch((error) => Sentry.captureException(error))
+      .finally(() => { if (mounted) setProviderReady(true); });
     return () => { mounted = false; };
   }, []);
 
   useEffect(() => {
+    if (!providerReady) return;
     AsyncStorage.setItem(PROVIDER_KEY, provider)
       .catch((error) => Sentry.captureException(error));
-  }, [provider]);
+  }, [provider, providerReady]);
 
   useEffect(() => {
     if (!storageReady) return;
