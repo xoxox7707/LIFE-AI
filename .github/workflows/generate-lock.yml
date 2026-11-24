@@ -22,24 +22,31 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - name: Generate package-lock.json
+      - name: Generate package lock
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Verify clean dependency installation
+      - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate PNG assets from SVG artwork
+        run: |
+          node <<'NODE'
+          const sharp = require('sharp');
+          async function main() {
+            await Promise.all([
+              sharp('assets/icon.svg').resize(1024, 1024).png().toFile('assets/icon.png'),
+              sharp('assets/adaptive-icon.svg').resize(1024, 1024).png().toFile('assets/adaptive-icon.png'),
+              sharp('assets/splash.svg').resize(1080, 1920).png().toFile('assets/splash.png')
+            ]);
+          }
+          main().catch(error => { console.error(error); process.exit(1); });
+          NODE
       - name: Run Expo Doctor
         run: npx --yes expo-doctor
-      - name: Commit lockfile
+      - name: Commit generated lockfile and image assets
         run: |
-          if [ -f package-lock.json ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            if ! git diff --cached --quiet; then
-              git commit -m "Generate npm package lockfile"
-              git push
-            fi
-          else
-            echo "package-lock.json was not generated" >&2
-            exit 1
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json assets/icon.png assets/adaptive-icon.png assets/splash.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Fix Expo config and generate app image assets"
+            git push
           fi
