@@ -16,6 +16,16 @@
       "eas": {
         "projectId": "0832701c-4149-4f1d-82a4-44bf310de1dd"
       }
-    }
+    },
+    "plugins": [
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://de.sentry.io/",
+          "organization": "92fca2285768",
+          "project": "life-ai"
+        }
+      ]
+    ]
   }
 }
