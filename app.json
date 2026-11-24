@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "backgroundColor": "#080B14",
-      "resizeMode": "contain"
-    },
     "android": {
       "package": "com.lifeai.assistant",
       "adaptiveIcon": {
@@ -27,6 +22,15 @@
       }
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 260,
+          "resizeMode": "contain",
+          "backgroundColor": "#080B14"
+        }
+      ],
       [
         "@sentry/react-native/expo",
         {
