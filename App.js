@@ -23,6 +23,8 @@ Sentry.init({
 });
 
 const CONVERSATIONS_KEY = '@life-ai/conversations-v1';
+const PROVIDER_KEY = '@life-ai/provider-v1';
+const CHAT_API_URL = 'https://SET_AFTER_SERVER_PUBLISH/_api/chat';
 
 const C = {
   bg: '#080B14',
@@ -72,6 +74,12 @@ const copy = {
     calculatorHint: 'Example: 125 * 4 + 20',
     calculate: 'Calculate',
     result: 'Result',
+    aiProvider: 'AI provider',
+    providerHelp: 'Choose which AI service answers your messages.',
+    gemini: 'Google Gemini',
+    chatgpt: 'ChatGPT',
+    sending: 'Thinking…',
+    chatError: 'Could not get a reply. Please try again.',
   },
   ar: {
     tagline: 'عالمك، متصل بذكاء',
@@ -109,6 +117,12 @@ const copy = {
     calculatorHint: 'مثال: 125 * 4 + 20',
     calculate: 'احسب',
     result: 'النتيجة',
+    aiProvider: 'مزوّد الذكاء الاصطناعي',
+    providerHelp: 'اختر الخدمة التي ترد على رسائلك.',
+    gemini: 'جوجل Gemini',
+    chatgpt: 'ChatGPT',
+    sending: 'جارٍ التفكير…',
+    chatError: 'تعذر الحصول على رد. حاول مرة أخرى.',
   },
 };
 
@@ -126,6 +140,9 @@ function App() {
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [storageReady, setStorageReady] = useState(false);
+  const [provider, setProvider] = useState('gemini');
+  const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState('');
   const activeConversation = conversations.find((item) => item.id === activeConversationId);
   const messages = activeConversation ? activeConversation.messages : [];
 
@@ -144,6 +161,19 @@ function App() {
       .finally(() => { if (mounted) setStorageReady(true); });
     return () => { mounted = false; };
   }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem(PROVIDER_KEY)
+      .then((saved) => { if (mounted && (saved === 'gemini' || saved === 'openai')) setProvider(saved); })
+      .catch((error) => Sentry.captureException(error));
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.setItem(PROVIDER_KEY, provider)
+      .catch((error) => Sentry.captureException(error));
+  }, [provider]);
 
   useEffect(() => {
     if (!storageReady) return;
@@ -167,21 +197,46 @@ function App() {
 
   const openChat = () => setScreen('chat');
 
-  const sendMessage = () => {
+  const sendMessage = async () => {
     const value = draft.trim();
-    if (!value || !storageReady) return;
+    if (!value || !storageReady || sending) return;
     const timestamp = Date.now();
+    const id = activeConversationId && activeConversation ? activeConversationId : String(timestamp);
     const message = { id: String(timestamp), text: value, role: 'user', createdAt: timestamp };
+    const nextMessages = [...(activeConversation?.messages || []), message];
     if (!activeConversationId || !activeConversation) {
-      const id = String(timestamp);
       setConversations((old) => [{ id, title: value.slice(0, 48), createdAt: timestamp, updatedAt: timestamp, messages: [message] }, ...old]);
-      setActiveConversationId(id);
     } else {
-      setConversations((old) => old.map((item) => item.id === activeConversationId
+      setConversations((old) => old.map((item) => item.id === id
         ? { ...item, updatedAt: timestamp, messages: [...item.messages, message] }
         : item));
     }
+    setActiveConversationId(id);
     setDraft('');
+    setChatError('');
+    setSending(true);
+    try {
+      const response = await fetch(CHAT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          messages: nextMessages.slice(-24).map((item) => ({ role: item.role, text: item.text })),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || t.chatError);
+      const replyTime = Date.now();
+      const reply = { id: String(replyTime) + '-assistant', text: data.reply, role: 'assistant', createdAt: replyTime };
+      setConversations((old) => old.map((item) => item.id === id
+        ? { ...item, updatedAt: replyTime, messages: [...item.messages, reply] }
+        : item));
+    } catch (error) {
+      setChatError(error?.message || t.chatError);
+      Sentry.captureException(error);
+    } finally {
+      setSending(false);
+    }
   };
 
   const NavButton = ({ id, icon, label }) => (
@@ -255,11 +310,13 @@ function App() {
         </View>
         <ScrollView style={styles.messageList} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
           {messages.map((m) => (
-            <View key={m.id} style={[styles.messageBubble, rtl ? styles.messageRtl : styles.messageLtr]}>
+            <View key={m.id} style={[styles.messageBubble, m.role === 'assistant' ? styles.messageAssistant : (rtl ? styles.messageRtl : styles.messageLtr)]}>
               <Text style={styles.messageText}>{m.text}</Text>
             </View>
           ))}
           {messages.length === 0 && <Text style={[styles.chatNote, rtl && styles.rtlText]}>{t.chatNote}</Text>}
+          {!!chatError && <Text style={styles.chatError}>{chatError}</Text>}
+          {sending && <Text style={styles.chatNote}>{t.sending}</Text>}
         </ScrollView>
         <View style={[styles.composer, rtl && styles.rowReverse]}>
           <TextInput
@@ -272,7 +329,7 @@ function App() {
             returnKeyType="send"
             onSubmitEditing={sendMessage}
           />
-          <TouchableOpacity style={styles.sendButton} onPress={sendMessage} accessibilityLabel={t.send}>
+          <TouchableOpacity disabled={sending || !draft.trim()} style={[styles.sendButton, (sending || !draft.trim()) && { opacity: 0.5 }]} onPress={sendMessage} accessibilityLabel={t.send}>
             <Text style={styles.sendText}>↑</Text>
           </TouchableOpacity>
         </View>
@@ -354,6 +411,17 @@ function App() {
   const Settings = () => (
     <View style={styles.secondaryPage}>
       <Header />
+      <Text style={[styles.sectionTitle, rtl && styles.rtlText]}>{t.aiProvider}</Text>
+      <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{t.providerHelp}</Text>
+      <View style={styles.settingsCard}>
+        <TouchableOpacity style={[styles.settingRow, rtl && styles.rowReverse]} onPress={() => setProvider('gemini')}>
+          <Text style={styles.settingText}>{t.gemini}</Text><Text style={styles.check}>{provider === 'gemini' ? '✓' : ''}</Text>
+        </TouchableOpacity>
+        <View style={styles.separator} />
+        <TouchableOpacity style={[styles.settingRow, rtl && styles.rowReverse]} onPress={() => setProvider('openai')}>
+          <Text style={styles.settingText}>{t.chatgpt}</Text><Text style={styles.check}>{provider === 'openai' ? '✓' : ''}</Text>
+        </TouchableOpacity>
+      </View>
       <Text style={[styles.sectionTitle, rtl && styles.rtlText]}>{t.language}</Text>
       <View style={styles.settingsCard}>
         <TouchableOpacity style={[styles.settingRow, rtl && styles.rowReverse]} onPress={() => setLang('en')}>
@@ -442,6 +510,8 @@ const styles = StyleSheet.create({
   messageLtr: { alignSelf: 'flex-end', borderBottomRightRadius: 5 },
   messageRtl: { alignSelf: 'flex-start', borderBottomLeftRadius: 5 },
   messageText: { color: C.text, fontSize: 14, lineHeight: 21 },
+  messageAssistant: { alignSelf: 'flex-start', backgroundColor: C.panel, borderBottomLeftRadius: 5, maxWidth: '90%', borderWidth: 1, borderColor: C.line },
+  chatError: { color: '#FF8D8D', fontSize: 12, textAlign: 'center', paddingVertical: 8 },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 17, padding: 7, marginTop: 12 },
   input: { flex: 1, color: C.text, fontSize: 14, maxHeight: 100, paddingHorizontal: 10, paddingVertical: 8 },
   sendButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
