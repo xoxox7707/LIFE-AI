@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import * as Sentry from '@sentry/react-native';
 import {
   SafeAreaView,
   ScrollView,
@@ -13,6 +14,12 @@ import {
   Linking,
   Share,
 } from 'react-native';
+
+Sentry.init({
+  dsn: 'https://0da1f293de24b09c8cad71b0080705c6@o4512483760603136.ingest.de.sentry.io/4512483798351952',
+  sendDefaultPii: false,
+  tracesSampleRate: 0.1,
+});
 
 const C = {
   bg: '#080B14',
@@ -105,7 +112,7 @@ const features = [
   { id: 'tools', icon: '⌘', color: '#79A9FF' },
 ];
 
-export default function App() {
+function App() {
   const [lang, setLang] = useState('en');
   const [screen, setScreen] = useState('home');
   const [draft, setDraft] = useState('');
@@ -398,3 +405,5 @@ const styles = StyleSheet.create({
   navLabel: { color: C.muted, fontSize: 10, fontWeight: '600' },
   navActive: { color: C.purple },
 });
+
+export default Sentry.wrap(App);
