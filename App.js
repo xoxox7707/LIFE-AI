@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Sentry from '@sentry/react-native';
 import {
   SafeAreaView,
@@ -20,6 +21,8 @@ Sentry.init({
   sendDefaultPii: false,
   tracesSampleRate: 0.1,
 });
+
+const CONVERSATIONS_KEY = '@life-ai/conversations-v1';
 
 const C = {
   bg: '#080B14',
@@ -58,6 +61,8 @@ const copy = {
     arabic: 'العربية',
     version: 'Version 0.1.0 • Preview',
     newChat: 'New chat',
+    savedConversations: 'Saved conversations',
+    noConversations: 'No saved conversations yet.',
     searchHint: 'Search the web for anything…',
     searchAction: 'Search the web',
     writingHint: 'Write your text here…',
@@ -93,6 +98,8 @@ const copy = {
     arabic: 'العربية',
     version: 'الإصدار 0.1.0 • معاينة',
     newChat: 'محادثة جديدة',
+    savedConversations: 'المحادثات المحفوظة',
+    noConversations: 'لا توجد محادثات محفوظة حتى الآن.',
     searchHint: 'ابحث في الويب عن أي شيء…',
     searchAction: 'ابدأ البحث',
     writingHint: 'اكتب نصك هنا…',
@@ -116,7 +123,33 @@ function App() {
   const [lang, setLang] = useState('en');
   const [screen, setScreen] = useState('home');
   const [draft, setDraft] = useState('');
-  const [messages, setMessages] = useState([]);
+  const [conversations, setConversations] = useState([]);
+  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [storageReady, setStorageReady] = useState(false);
+  const activeConversation = conversations.find((item) => item.id === activeConversationId);
+  const messages = activeConversation ? activeConversation.messages : [];
+
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem(CONVERSATIONS_KEY)
+      .then((saved) => {
+        if (!mounted || !saved) return;
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setConversations(parsed);
+          if (parsed.length) setActiveConversationId(parsed[0].id);
+        }
+      })
+      .catch((error) => Sentry.captureException(error))
+      .finally(() => { if (mounted) setStorageReady(true); });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!storageReady) return;
+    AsyncStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(conversations))
+      .catch((error) => Sentry.captureException(error));
+  }, [conversations, storageReady]);
   const [searchQuery, setSearchQuery] = useState('');
   const [writingText, setWritingText] = useState('');
   const [calculation, setCalculation] = useState('');
@@ -136,8 +169,18 @@ function App() {
 
   const sendMessage = () => {
     const value = draft.trim();
-    if (!value) return;
-    setMessages((old) => [...old, { id: String(Date.now()), text: value }]);
+    if (!value || !storageReady) return;
+    const timestamp = Date.now();
+    const message = { id: String(timestamp), text: value, role: 'user', createdAt: timestamp };
+    if (!activeConversationId || !activeConversation) {
+      const id = String(timestamp);
+      setConversations((old) => [{ id, title: value.slice(0, 48), createdAt: timestamp, updatedAt: timestamp, messages: [message] }, ...old]);
+      setActiveConversationId(id);
+    } else {
+      setConversations((old) => old.map((item) => item.id === activeConversationId
+        ? { ...item, updatedAt: timestamp, messages: [...item.messages, message] }
+        : item));
+    }
     setDraft('');
   };
 
@@ -204,6 +247,7 @@ function App() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.chatPage}>
         <Header />
+        <View style={[styles.chatActions, rtl && styles.rowReverse]}><TouchableOpacity onPress={() => { setActiveConversationId(null); setScreen('chat'); }} style={styles.newChatButton}><Text style={styles.newChatText}>＋ {t.newChat}</Text></TouchableOpacity></View>
         <View style={styles.chatIntro}>
           <View style={styles.assistantIcon}><Text style={styles.assistantIconText}>✦</Text></View>
           <Text style={[styles.cardTitle, rtl && styles.rtlText]}>{t.chat}</Text>
@@ -295,12 +339,15 @@ function App() {
   const History = () => (
     <View style={styles.secondaryPage}>
       <Header />
-      <View style={styles.emptyState}>
-        <Text style={styles.emptyIcon}>◷</Text>
-        <Text style={[styles.cardTitle, rtl && styles.rtlText]}>{t.history}</Text>
-        <Text style={[styles.cardDesc, rtl && styles.rtlText]}>{messages.length ? messages.length + ' messages in this session' : t.emptyHistory}</Text>
-        {messages.length > 0 && <TouchableOpacity onPress={openChat} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{t.chat}</Text></TouchableOpacity>}
-      </View>
+      <Text style={[styles.sectionTitle, rtl && styles.rtlText]}>{t.savedConversations}</Text>
+      <ScrollView style={styles.flex} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+        {conversations.length === 0 ? <View style={styles.emptyState}><Text style={styles.emptyIcon}>◷</Text><Text style={[styles.cardDesc, rtl && styles.rtlText]}>{t.noConversations}</Text></View> : conversations.map((item) => (
+          <TouchableOpacity key={item.id} onPress={() => { setActiveConversationId(item.id); setScreen('chat'); }} style={[styles.historyCard, rtl && styles.rowReverse]}>
+            <View style={{ flex: 1 }}><Text numberOfLines={1} style={[styles.historyTitle, rtl && styles.rtlText]}>{item.title || t.chat}</Text><Text style={[styles.historyMeta, rtl && styles.rtlText]}>{(item.messages || []).length} • {new Date(item.updatedAt || item.createdAt).toLocaleString()}</Text></View>
+            <Text style={styles.featureArrow}>›</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
     </View>
   );
 
@@ -382,7 +429,13 @@ const styles = StyleSheet.create({
   featureArrow: { color: C.muted, position: 'absolute', right: 14, bottom: 14, fontSize: 16 },
   footer: { color: '#626D82', textAlign: 'center', fontSize: 11, marginTop: 8 },
   chatPage: { flex: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 12 },
-  chatIntro: { alignItems: 'center', paddingVertical: 30, gap: 9 },
+  chatActions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12 },
+  newChatButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 12, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line },
+  newChatText: { color: C.cyan, fontSize: 12, fontWeight: '700' },
+  historyCard: { flexDirection: 'row', alignItems: 'center', padding: 15, backgroundColor: C.panel, borderRadius: 15, borderWidth: 1, borderColor: C.line },
+  historyTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
+  historyMeta: { color: C.muted, fontSize: 11, marginTop: 6 },
+  chatIntro: { alignItems: 'center', paddingVertical: 22, gap: 9 },
   messageList: { flex: 1 },
   chatNote: { color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 18, lineHeight: 20 },
   messageBubble: { maxWidth: '85%', backgroundColor: C.panel2, borderRadius: 17, padding: 13 },
