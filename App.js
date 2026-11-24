@@ -325,6 +325,12 @@ function App() {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
       <View style={styles.flex}>
+        <View pointerEvents="none" style={styles.backgroundArt}>
+          <View style={styles.backgroundOrbOne} />
+          <View style={styles.backgroundOrbTwo} />
+          <View style={styles.backgroundOrbThree} />
+          <View style={styles.backgroundOrbit} />
+        </View>
         {screen === 'home' ? <Home /> :
           screen === 'chat' ? <Chat /> :
           screen === 'history' ? <History /> :
@@ -343,6 +349,11 @@ function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
   flex: { flex: 1 },
+  backgroundArt: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', zIndex: 0 },
+  backgroundOrbOne: { position: 'absolute', width: 310, height: 310, borderRadius: 155, top: -145, right: -115, backgroundColor: '#765BFF', opacity: 0.16 },
+  backgroundOrbTwo: { position: 'absolute', width: 270, height: 270, borderRadius: 135, bottom: -125, left: -135, backgroundColor: '#21BFC1', opacity: 0.11 },
+  backgroundOrbThree: { position: 'absolute', width: 170, height: 170, borderRadius: 85, top: '42%', right: -125, backgroundColor: '#9A6BFF', opacity: 0.08 },
+  backgroundOrbit: { position: 'absolute', width: 360, height: 360, borderRadius: 180, borderWidth: 1, borderColor: '#A99CFF', opacity: 0.07, top: '22%', left: -210 },
   page: { paddingHorizontal: 22, paddingTop: 18, paddingBottom: 26, gap: 22 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rowReverse: { flexDirection: 'row-reverse' },
