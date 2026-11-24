@@ -24,7 +24,7 @@ Sentry.init({
 
 const CONVERSATIONS_KEY = '@life-ai/conversations-v1';
 const PROVIDER_KEY = '@life-ai/provider-v1';
-const CHAT_API_URL = 'https://SET_AFTER_SERVER_PUBLISH/_api/chat';
+const CHAT_API_URL = 'https://life-ai-server.floot.app/_api/chat';
 
 const C = {
   bg: '#080B14',
