@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><radialGradient id="bg"><stop stop-color="#17245d"/><stop offset="1" stop-color="#080b14"/></radialGradient><linearGradient id="brain"><stop stop-color="#ed35ff"/><stop offset=".5" stop-color="#a45cff"/><stop offset="1" stop-color="#00d9ff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="18" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+<g fill="none" stroke="url(#brain)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+<path d="M500 270c-90-115-245-44-230 70-95 25-115 155-37 210-54 91 5 190 102 190 31 86 139 98 185 26V270Z"/>
+<path d="M524 270c90-115 245-44 230 70 95 25 115 155 37 210 54 91-5 190-102 190-31 86-139 98-185 26V270Z"/>
+<path d="M512 270v496M320 420l115 65v90M705 420l-115 65v90M365 610l100 35M660 610l-100 35"/>
+<path d="M435 485l-65-70M590 485l65-70"/>
+<circle cx="370" cy="415" r="17" fill="#ed35ff"/><circle cx="654" cy="415" r="17" fill="#00d9ff"/><circle cx="435" cy="575" r="17" fill="#bd54ff"/><circle cx="590" cy="575" r="17" fill="#00d9ff"/>
+<path d="M185 650c120 125 525 130 655-5 35-37 52-76 50-116-2-43-29-78-65-95" stroke-width="18"/>
+</g><text x="512" y="900" font-family="Arial,sans-serif" font-size="120" font-weight="800" text-anchor="middle" fill="#fff">LIFE <tspan fill="#00d9ff">AI</tspan></text>
+</svg>
