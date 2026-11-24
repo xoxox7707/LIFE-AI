@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><linearGradient id="brain"><stop stop-color="#ed35ff"/><stop offset=".5" stop-color="#a45cff"/><stop offset="1" stop-color="#00d9ff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="18" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g transform="translate(0 40)" fill="none" stroke="url(#brain)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+<path d="M500 210c-90-115-245-44-230 70-95 25-115 155-37 210-54 91 5 190 102 190 31 86 139 98 185 26V210Z"/>
+<path d="M524 210c90-115 245-44 230 70 95 25 115 155 37 210 54 91-5 190-102 190-31 86-139 98-185 26V210Z"/>
+<path d="M512 210v496M320 360l115 65v90M705 360l-115 65v90M365 550l100 35M660 550l-100 35M435 425l-65-70M590 425l65-70"/>
+<circle cx="370" cy="355" r="17" fill="#ed35ff"/><circle cx="654" cy="355" r="17" fill="#00d9ff"/><circle cx="435" cy="515" r="17" fill="#bd54ff"/><circle cx="590" cy="515" r="17" fill="#00d9ff"/>
+<path d="M185 600c120 125 525 130 655-5 35-37 52-76 50-116-2-43-29-78-65-95" stroke-width="18"/>
+</g></svg>
