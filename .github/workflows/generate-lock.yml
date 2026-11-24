@@ -1,4 +1,4 @@
-name: Generate npm lockfile
+name: Generate npm lockfile and validate Expo
 
 on:
   push:
@@ -22,8 +22,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Generate package-lock.json
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify clean dependency installation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run Expo Doctor
+        run: npx --yes expo-doctor
       - name: Commit lockfile
         run: |
           if [ -f package-lock.json ]; then
