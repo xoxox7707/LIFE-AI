@@ -6,8 +6,15 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#080B14",
+      "resizeMode": "contain"
+    },
     "android": {
-      "package": "com.lifeai.assistant"
+      "package": "com.lifeai.assistant",
+      "adaptiveIcon": {
+        "backgroundColor": "#080B14"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.lifeai.assistant"
