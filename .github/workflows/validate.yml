@@ -21,3 +21,5 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Check Expo configuration
         run: npx --yes expo-doctor
+      - name: Bundle Android JavaScript
+        run: npx expo export --platform android --output-dir dist-test
