@@ -499,10 +499,10 @@ function App() {
           <View style={styles.backgroundOrbThree} />
           <View style={styles.backgroundOrbit} />
         </View>
-        {screen === 'home' ? <Home /> :
-          screen === 'chat' ? <Chat /> :
-          screen === 'history' ? <History /> :
-          screen === 'settings' ? <Settings /> : <FeatureScreen />}
+        {screen === 'home' ? Home() :
+          screen === 'chat' ? Chat() :
+          screen === 'history' ? History() :
+          screen === 'settings' ? Settings() : FeatureScreen()}
       </View>
       <Modal visible={drawerOpen} transparent animationType="fade" onRequestClose={() => setDrawerOpen(false)}>
         <View style={styles.drawerBackdrop}>
