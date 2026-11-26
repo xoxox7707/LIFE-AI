@@ -109,6 +109,6 @@ async function performConversationSync(conversations) {
 
 export function syncCloudConversations(conversations) {
   const snapshot = JSON.parse(JSON.stringify(conversations || []));
-  syncQueue = syncQueue.then(() => performConversationSync(snapshot));
+  syncQueue = syncQueue.catch(() => undefined).then(() => performConversationSync(snapshot));
   return syncQueue;
 }
