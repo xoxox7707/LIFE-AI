@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadCloudConversations, syncCloudConversations, supabaseConfigured } from './utils/supabase';
 import * as Sentry from '@sentry/react-native';
 import {
   SafeAreaView,
@@ -144,6 +145,7 @@ function App() {
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [storageReady, setStorageReady] = useState(false);
+  const [cloudReady, setCloudReady] = useState(false);
   const [provider, setProvider] = useState('gemini');
   const [providerReady, setProviderReady] = useState(false);
   const [sending, setSending] = useState(false);
@@ -153,17 +155,53 @@ function App() {
 
   useEffect(() => {
     let mounted = true;
-    AsyncStorage.getItem(CONVERSATIONS_KEY)
-      .then((saved) => {
-        if (!mounted || !saved) return;
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setConversations(parsed);
-          if (parsed.length) setActiveConversationId(parsed[0].id);
+    const restoreConversations = async () => {
+      let local = [];
+      try {
+        const saved = await AsyncStorage.getItem(CONVERSATIONS_KEY);
+        const parsed = saved ? JSON.parse(saved) : [];
+        if (Array.isArray(parsed)) local = parsed;
+      } catch (error) {
+        Sentry.captureException(error);
+      }
+
+      let cloud = [];
+      if (supabaseConfigured) {
+        try {
+          cloud = await loadCloudConversations();
+        } catch (error) {
+          // Local history remains available when anonymous sign-in or network is unavailable.
+          Sentry.captureException(error);
         }
-      })
-      .catch((error) => Sentry.captureException(error))
-      .finally(() => { if (mounted) setStorageReady(true); });
+      }
+
+      if (!mounted) return;
+      const merged = new Map();
+      [...cloud, ...local].forEach((conversation) => {
+        const previous = merged.get(String(conversation.id));
+        if (!previous) {
+          merged.set(String(conversation.id), conversation);
+          return;
+        }
+        const messages = new Map();
+        [...(previous.messages || []), ...(conversation.messages || [])].forEach((message) => {
+          messages.set(String(message.id), message);
+        });
+        merged.set(String(conversation.id), {
+          ...previous,
+          ...conversation,
+          messages: [...messages.values()].sort((a, b) => a.createdAt - b.createdAt),
+          updatedAt: Math.max(previous.updatedAt || 0, conversation.updatedAt || 0),
+        });
+      });
+      const restored = [...merged.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      setConversations(restored);
+      if (restored.length) setActiveConversationId(restored[0].id);
+      setStorageReady(true);
+      setCloudReady(true);
+    };
+
+    restoreConversations();
     return () => { mounted = false; };
   }, []);
 
@@ -187,6 +225,12 @@ function App() {
     AsyncStorage.setItem(CONVERSATIONS_KEY, JSON.stringify(conversations))
       .catch((error) => Sentry.captureException(error));
   }, [conversations, storageReady]);
+
+  useEffect(() => {
+    if (!cloudReady || !supabaseConfigured || conversations.length === 0) return;
+    syncCloudConversations(conversations)
+      .catch((error) => Sentry.captureException(error));
+  }, [conversations, cloudReady]);
   const [searchQuery, setSearchQuery] = useState('');
   const [writingText, setWritingText] = useState('');
   const [calculation, setCalculation] = useState('');
