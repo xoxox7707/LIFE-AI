@@ -16,6 +16,10 @@
     "ios": {
       "bundleIdentifier": "com.lifeai.assistant"
     },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
     "extra": {
       "eas": {
         "projectId": "0832701c-4149-4f1d-82a4-44bf310de1dd"
