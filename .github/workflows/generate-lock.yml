@@ -2,8 +2,12 @@ name: Generate npm lockfile and validate Expo
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - "fix/**"
     paths:
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/generate-lock.yml"
 
 permissions:
