@@ -2,8 +2,12 @@ name: Generate npm lockfile and validate Expo
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - "fix/**"
     paths:
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/generate-lock.yml"
 
 permissions:
@@ -16,7 +20,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
           persist-credentials: true
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -48,5 +52,5 @@ jobs:
           git add package-lock.json assets/icon.png assets/adaptive-icon.png assets/splash.png
           if ! git diff --cached --quiet; then
             git commit -m "Fix Expo config and generate app image assets"
-            git push
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
