@@ -70,7 +70,9 @@ export async function loadCloudConversations() {
   }));
 }
 
-export async function syncCloudConversations(conversations) {
+let syncQueue = Promise.resolve();
+
+async function performConversationSync(conversations) {
   const user = await ensureCloudUser();
   if (!user || !conversations?.length) return;
   for (const conversation of conversations) {
@@ -103,4 +105,10 @@ export async function syncCloudConversations(conversations) {
       if (messagesError) throw messagesError;
     }
   }
+}
+
+export function syncCloudConversations(conversations) {
+  const snapshot = JSON.parse(JSON.stringify(conversations || []));
+  syncQueue = syncQueue.then(() => performConversationSync(snapshot));
+  return syncQueue;
 }
